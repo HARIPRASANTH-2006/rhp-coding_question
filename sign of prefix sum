@@ -1,0 +1,79 @@
+import java.util.Scanner;
+
+public class Solution {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        int t = sc.nextInt();
+
+        while (t-- > 0) {
+            int n = sc.nextInt();
+            String s = sc.next();
+            System.out.println(solve(n, s));
+        }
+    }
+
+    static int solve(int n, String s) {
+        // Case -1: Cannot start at 0 or stay at 0
+        if (s.charAt(0) == '0' || s.contains("00")) {
+            return -1;
+        }
+
+        // Case 1: Can we do it using only +1 and -1?
+        // With step 1, prefix sum parity alternates, so no two adjacent signs can be the same,
+        // and you can never jump directly between '+' and '-' without a '0' in between.
+        boolean canDoWithOne = true;
+        for (int i = 1; i < n; i++) {
+            char prev = s.charAt(i - 1);
+            char curr = s.charAt(i);
+            if (prev == curr || (prev == '+' && curr == '-') || (prev == '-' && curr == '+')) {
+                canDoWithOne = false;
+                break;
+            }
+        }
+        if (canDoWithOne) return 1;
+
+        // Case 2: Try greedily staying as close to 0 as possible using max step 2
+        if (canSolveWithMaxStep(s, 2)) {
+            return 2;
+        }
+
+        // Case 3: Everything else valid is always solvable with max step 3
+        return 3;
+    }
+
+    static boolean canSolveWithMaxStep(String s, int maxStep) {
+        // Track the range [low, high] of possible prefix sums at the current step
+        int low = 0, high = 0;
+
+        for (char c : s.toCharArray()) {
+            int nextLow, nextHigh;
+            if (c == '0') {
+                nextLow = 0;
+                nextHigh = 0;
+            } else if (c == '+') {
+                nextLow = 1;
+                nextHigh = maxStep;
+            } else {
+                nextLow = -maxStep;
+                nextHigh = -1;
+            }
+
+            // From [low, high], we can move by [-maxStep, maxStep] (excluding 0)
+            int reachableLow = low - maxStep;
+            int reachableHigh = high + maxStep;
+
+            // Intersect reachable values with required sign range
+            int validLow = Math.max(nextLow, reachableLow);
+            int validHigh = Math.min(nextHigh, reachableHigh);
+
+            // If range has only 1 value and it equals the only previous value, step would be 0 (not allowed)
+            if (validLow > validHigh || (validLow == validHigh && low == high && validLow == low)) {
+                return false;
+            }
+
+            low = validLow;
+            high = validHigh;
+        }
+        return true;
+    }
+}
