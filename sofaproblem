@@ -1,0 +1,176 @@
+import java.util.LinkedList;
+import java.util.Queue;
+import java.util.Scanner;
+
+class CouchState {
+    int r1, c1, r2, c2;
+    char orientation;
+    int steps;
+
+    public CouchState(int r1, int c1, int r2, int c2, char orientation, int steps) {
+        this.r1 = r1;
+        this.c1 = c1;
+        this.r2 = r2;
+        this.c2 = c2;
+        this.orientation = orientation;
+        this.steps = steps;
+    }
+}
+
+public class SofaProblemSolver {
+    static int startR1 = -1, startC1 = -1, startR2 = -1, startC2 = -1;
+    static int goalR1 = -1, goalC1 = -1, goalR2 = -1, goalC2 = -1;
+    static int startCells = 0, goalCells = 0;
+    static int rows, cols;
+    static char[][] grid;
+    static boolean[][][] seen;
+    static int[] dRow = {0, 0, 1, -1};
+    static int[] dCol = {1, -1, 0, 0};
+
+    public static void locatePositions() {
+        for (int row = 0; row < rows; row++) {
+            for (int col = 0; col < cols; col++) {
+                if (grid[row][col] == 's') {
+                    startCells++;
+                    if (startCells == 1) {
+                        startR1 = row;
+                        startC1 = col;
+                    } else {
+                        startR2 = row;
+                        startC2 = col;
+                    }
+                }
+                if (grid[row][col] == 'S') {
+                    goalCells++;
+                    if (goalCells == 1) {
+                        goalR1 = row;
+                        goalC1 = col;
+                    } else {
+                        goalR2 = row;
+                        goalC2 = col;
+                    }
+                }
+            }
+        }
+    }
+
+    static boolean isValidCell(int r, int c) {
+        return r >= 0 && r < rows && c >= 0 && c < cols &&
+               (grid[r][c] == '0' || grid[r][c] == 's' || grid[r][c] == 'S');
+    }
+
+    static CouchState alignState(int rowA, int colA, int rowB, int colB, int steps) {
+        char orientation;
+        if (rowA == rowB) {
+            orientation = 'H';
+            if (colA > colB) {
+                int swap = colA;
+                colA = colB;
+                colB = swap;
+            }
+        } else {
+            orientation = 'V';
+            if (rowA > rowB) {
+                int swap = rowA;
+                rowA = rowB;
+                rowB = swap;
+            }
+        }
+        return new CouchState(rowA, colA, rowB, colB, orientation, steps);
+    }
+
+    static void enqueueState(Queue<CouchState> queue, int rowA, int colA, int rowB, int colB, int steps) {
+        if (!isValidCell(rowA, colA) || !isValidCell(rowB, colB)) {
+            return;
+        }
+        CouchState nextState = alignState(rowA, colA, rowB, colB, steps);
+        int dirIndex = nextState.orientation == 'H' ? 0 : 1;
+        if (!seen[nextState.r1][nextState.c1][dirIndex]) {
+            seen[nextState.r1][nextState.c1][dirIndex] = true;
+            queue.add(nextState);
+        }
+    }
+
+    static boolean isGoal(CouchState current, CouchState goal) {
+        return current.r1 == goal.r1 && current.c1 == goal.c1 &&
+               current.r2 == goal.r2 && current.c2 == goal.c2;
+    }
+
+    static int findMinSteps(CouchState initial, CouchState goal) {
+        Queue<CouchState> queue = new LinkedList<>();
+        seen = new boolean[rows][cols][2];
+        int dirIndex = initial.orientation == 'H' ? 0 : 1;
+        seen[initial.r1][initial.c1][dirIndex] = true;
+        queue.add(initial);
+
+        while (!queue.isEmpty()) {
+            CouchState current = queue.poll();
+            if (isGoal(current, goal)) {
+                return current.steps;
+            }
+
+            for (int idx = 0; idx < 4; idx++) {
+                int nextR1 = current.r1 + dRow[idx];
+                int nextC1 = current.c1 + dCol[idx];
+                int nextR2 = current.r2 + dRow[idx];
+                int nextC2 = current.c2 + dCol[idx];
+                enqueueState(queue, nextR1, nextC1, nextR2, nextC2, current.steps + 1);
+            }
+
+            if (current.orientation == 'H') {
+                int baseR = current.r1;
+                int baseC = current.c1;
+                if (isValidCell(baseR - 1, baseC) && isValidCell(baseR - 1, baseC + 1)) {
+                    enqueueState(queue, baseR - 1, baseC, baseR, baseC, current.steps + 1);
+                    enqueueState(queue, baseR - 1, baseC + 1, baseR, baseC + 1, current.steps + 1);
+                }
+                if (isValidCell(baseR + 1, baseC) && isValidCell(baseR + 1, baseC + 1)) {
+                    enqueueState(queue, baseR, baseC, baseR + 1, baseC, current.steps + 1);
+                    enqueueState(queue, baseR, baseC + 1, baseR + 1, baseC + 1, current.steps + 1);
+                }
+            } else {
+                int baseR = current.r1;
+                int baseC = current.c1;
+                if (isValidCell(baseR, baseC - 1) && isValidCell(baseR + 1, baseC - 1)) {
+                    enqueueState(queue, baseR, baseC - 1, baseR, baseC, current.steps + 1);
+                    enqueueState(queue, baseR + 1, baseC - 1, baseR + 1, baseC, current.steps + 1);
+                }
+                if (isValidCell(baseR, baseC + 1) && isValidCell(baseR + 1, baseC + 1)) {
+                    enqueueState(queue, baseR, baseC, baseR, baseC + 1, current.steps + 1);
+                    enqueueState(queue, baseR + 1, baseC, baseR + 1, baseC + 1, current.steps + 1);
+                }
+            }
+        }
+        return -1;
+    }
+
+    public static void main(String[] args) {
+        Scanner input = new Scanner(System.in);
+        rows = input.nextInt();
+        cols = input.nextInt();
+        grid = new char[rows][cols];
+
+        for (int row = 0; row < rows; row++) {
+            for (int col = 0; col < cols; col++) {
+                grid[row][col] = input.next().charAt(0);
+            }
+        }
+
+        locatePositions();
+        if (startCells != 2 || goalCells != 2) {
+            System.out.println("Impossible");
+            return;
+        }
+
+        CouchState initial = alignState(startR1, startC1, startR2, startC2, 0);
+        CouchState goal = alignState(goalR1, goalC1, goalR2, goalC2, 0);
+        int minMoves = findMinSteps(initial, goal);
+
+        if (minMoves == -1) {
+            System.out.println("Impossible");
+        } else {
+            System.out.println(minMoves);
+        }
+        input.close();
+    }
+}
