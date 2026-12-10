@@ -1,0 +1,46 @@
+import java.util.Arrays;
+import java.util.Scanner;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+
+        int n = sc.nextInt();
+
+        long[] level = new long[n];
+        long[] power = new long[n];
+
+        for (int i=0; i<n; i++) {
+            level[i] = sc.nextLong();
+            power[i] = sc.nextLong();
+        }
+
+        long[] dp = new long[6001];
+        Arrays.fill(dp, Long.MAX_VALUE);
+
+        dp[0] = 0;
+        dp[1] = 0;
+
+        int maxLevel = 1;
+
+        for (int i=0; i<n-1; i++) {
+            long currLevel = level[i];
+            if (currLevel > maxLevel) continue;
+            for (int j=maxLevel; j>=currLevel; j--) {
+                long curr = dp[j] + power[i];
+                dp[j + 1] = Math.min(dp[j + 1], curr);
+            }
+            maxLevel++;
+        }
+
+        long NthLevel = level[n - 1];
+        long NthPower = power[n - 1];
+
+        if (maxLevel >= NthLevel) {
+            System.out.println(dp[(int) NthLevel] + NthPower);
+        }
+        else {
+            System.out.println("-1");
+        }
+    }
+}
