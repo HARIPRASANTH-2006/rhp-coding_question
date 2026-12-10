@@ -1,0 +1,73 @@
+import java.util.*;
+public class rabbitandcarrot {
+    public static void main(String args[])
+    {
+        Scanner ob=new Scanner(System.in);
+        int n=ob.nextInt();
+        int m=ob.nextInt();
+        ob.nextLine();
+        char ch[][]=new char[n][m];
+        for(int i=0;i<n;i++)
+        {
+            for(int j=0;j<m;j++)
+            {
+                ch[i][j]=ob.next().charAt(0);
+            }
+        }
+
+        Queue<int []>q=new LinkedList<>();
+        int dir[][]={{-1,0},{1,0},{0,-1},{0,1},{-1,-1},{1,1},{-1,1},{1,-1}};
+        for(int i=0;i<n;i++)
+        {
+            for(int j=0;j<m;j++)
+            {
+                if(ch[i][j]=='R')
+                {
+                    q.add(new int[]{i,j});
+                }
+            }
+        }
+        int step=0;
+        boolean arr[][]=new boolean[n][m];
+        while(!q.isEmpty())
+        {
+            int size=q.size();
+            int k=0;
+            boolean found=false;
+            for(int i=0;i<size;i++)
+            {
+                int curr[]=q.poll();
+                int x=curr[0];
+                int y=curr[1];
+                arr[x][y]=true;
+                if(ch[x][y]=='C')
+                {
+                    System.out.println(step);
+                    found=true;
+                    break;
+                }
+
+                for(int j=0;j<8;j++)
+                {
+                    int xt=dir[j][0]+x;
+                    int yt=dir[j][1]+y;
+                    if(xt>=0&&xt<n&&yt>=0&&yt<m&&ch[xt][yt]!='1'&&!arr[xt][yt])
+                    {
+                        q.add(new int[]{xt,yt});
+                        arr[xt][yt]=true;
+                        k++;
+                    }
+                }
+            }
+            if(k!=0)
+            {
+                step++;
+            }
+            if(found)
+            {
+                break;
+            }
+        }
+
+    }
+}
